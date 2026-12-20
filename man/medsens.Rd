@@ -123,8 +123,11 @@ This is the workhorse function for sensitivity analyses for average
   binary probit mediator (fitted via 'glm' with family "binomial" and link 
   "probit") and linear outcome models, and linear mediator and binary probit 
   outcome models.  In addition, the binary outcome model cannot include a 
-  treatment-mediator interaction term. An error is returned if the 'mediate' 
-  object in 'x' is based on other model combinations.  As of version 3.0, the
+  treatment-mediator interaction term. With a linear mediator and a binary
+  probit outcome, the predictor coefficients must match by name after
+  excluding the mediator from the outcome model.
+  An error is returned if the 'mediate' object in 'x' is based on other
+  model combinations. As of version 3.0, the
   sensitivity analysis can also be conducted with respect to the average 
   direct effect by setting 'effect.type' to "direct" (or "both" if results
   for the average causal mediation effect are also desired).
