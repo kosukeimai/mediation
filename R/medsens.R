@@ -23,8 +23,11 @@
 #'   binary probit mediator (fitted via 'glm' with family "binomial" and link 
 #'   "probit") and linear outcome models, and linear mediator and binary probit 
 #'   outcome models.  In addition, the binary outcome model cannot include a 
-#'   treatment-mediator interaction term. An error is returned if the 'mediate' 
-#'   object in 'x' is based on other model combinations.  As of version 3.0, the
+#'   treatment-mediator interaction term. With a linear mediator and a binary
+#'   probit outcome, the predictor coefficients must match by name after
+#'   excluding the mediator from the outcome model.
+#'   An error is returned if the 'mediate' object in 'x' is based on other
+#'   model combinations. As of version 3.0, the
 #'   sensitivity analysis can also be conducted with respect to the average 
 #'   direct effect by setting 'effect.type' to "direct" (or "both" if results
 #'   for the average causal mediation effect are also desired).
@@ -777,23 +780,27 @@ medsens <- function(x, rho.by = 0.1, sims = 1000, eps = sqrt(.Machine$double.eps
         } else {
             Ymodel.var.cov <- vcov(model.y)
         }
-        y.k <- length(Ymodel.coef)
         Ymodel.coef.sim <- rmvnorm(sims, mean = Ymodel.coef, sigma = Ymodel.var.cov)
         colnames(Ymodel.coef.sim) <- names(Ymodel.coef)
         gamma.tilde <- Ymodel.coef.sim[, M.out]
 
         # Step 2: Compute ACME via the procedure in IKT
         ## Step 2-1: Estimate Error Correlation from inconsistent estimate of Y on M
-        rho12.sim <- (sigma.2.sim * gamma.tilde) / (1 + sqrt(sigma.2.sim^2 * gamma.tilde^2))
+        scaled.gamma <- sigma.2.sim * gamma.tilde
+        rho12.sim <- scaled.gamma / sqrt(1 + scaled.gamma^2)
 
         ## Step 2-2: Calculate alpha_1, beta_1 and xi_1
-        YTmodel.coef.sim <- ( Ymodel.coef.sim[, !colnames(Ymodel.coef.sim) %in% M.out] * 
-                              sqrt(1-rho12.sim^2) %x% t(rep(1,y.k-1)) + 
-                              Mmodel.coef.sim * (rho12.sim/sigma.2.sim) %x% t(rep(1, y.k-1)) )
+        shared <- setdiff(colnames(Ymodel.coef.sim), M.out)
+        if(!setequal(shared, colnames(Mmodel.coef.sim))){
+            stop("medsens requires matching coefficients apart from the mediator term for linear mediator and probit outcome models")
+        }
+        YTmodel.coef.sim <-
+            sweep(Ymodel.coef.sim[, shared, drop = FALSE], 1, sqrt(1 - rho12.sim^2), "*") +
+            sweep(Mmodel.coef.sim[, shared, drop = FALSE], 1, rho12.sim/sigma.2.sim, "*")
 
         ## Step 2-3: Calculate Gamma
         ## Data matrices for the Y model less M
-        y.mat.1 <- y.mat.0 <- model.matrix(model.y)[, !colnames(model.matrix(model.y)) %in% M.out]
+        y.mat.1 <- y.mat.0 <- model.matrix(model.y)[, shared, drop = FALSE]
         y.mat.1[,T.out] <- 1
         y.mat.0[,T.out] <- 0
         
