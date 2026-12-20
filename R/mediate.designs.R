@@ -561,16 +561,18 @@ mediate.np <- function(Y, M, T, sims, conf.level, boot){
             	resample <- 1:n
             }
             samp.star <- samp[resample,]
+            n1.star <- sum(samp.star$T)
+            n0.star <- sum(1-samp.star$T)
 
             delta_0m <- delta_1m <- matrix(NA, length(m.cat), 1)
             for(i in 1:length(m.cat)){
                 delta_0m[i] <- (sum(samp.star$T[samp.star$M==m.cat[i]]) *
 
                                 sum(samp.star$Y[samp.star$M==m.cat[i] & samp.star$T==0])) /
-                                (n1*(sum((1 - samp.star$T[samp.star$M==m.cat[i]]))))
+                                (n1.star*(sum((1 - samp.star$T[samp.star$M==m.cat[i]]))))
                 delta_1m[i] <- (sum((1 - samp.star$T[samp.star$M==m.cat[i]])) *
                             sum(samp.star$Y[samp.star$M==m.cat[i] & samp.star$T==1])) /
-                            (n0*(sum(samp.star$T[samp.star$M==m.cat[i]])))
+                            (n0.star*(sum(samp.star$T[samp.star$M==m.cat[i]])))
             }
             if(b == sims + 1){
 	            d0 <- sum(delta_0m) - mean(samp.star$Y[samp.star$T==0])

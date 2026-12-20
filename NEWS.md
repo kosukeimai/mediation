@@ -1,3 +1,7 @@
+# mediation (development version)
+
+- Fix bootstrap confidence intervals in `mediate.sed()` by using the treatment and control group sizes from each resample.
+
 # mediation 4.5.0
 
 A minor update that introduces a number of additional features.
