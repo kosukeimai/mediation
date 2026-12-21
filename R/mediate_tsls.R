@@ -109,7 +109,10 @@ mediate_tsls <- function(model.m, model.y, treat = "treat.name",
   }
 
   # Update y-model using predicted values of mediator
-  .dat <- eval(getCall(model.y)$data)
+  # evaluate the data where the model was fitted, as my_update() does, so that it
+  # is found when the models were fitted inside a function or the data shares a
+  # name with a local variable here
+  .dat <- eval(getCall(model.y)$data, attr(terms(model.y), ".Environment"))
   .dat <- .dat[names(model.m$fitted.values), ]
   # .dat <- model.frame(model.y)
   .dat[[m_var]] <- predict(model.m)
@@ -192,11 +195,19 @@ mediate_tsls <- function(model.m, model.y, treat = "treat.name",
       cf <- matrix(rep.int(0, 4 * sims), ncol = 4,
                    dimnames = list(NULL, c("delta", "zeta", "tau", "nu")))
       
+      ## rows used by each model, so that the bootstrap indices (and
+      ## `cluster`) line up with the observations when the data have rows
+      ## the models dropped
+      .dat_y_all <- eval(getCall(model.y)$data, attr(terms(model.y), ".Environment"))
+      .dat_y_all <- .dat_y_all[names(model.y$fitted.values), ]
+      .dat_m_all <- eval(getCall(model.m)$data, attr(terms(model.m), ".Environment"))
+      .dat_m_all <- .dat_m_all[names(model.m$fitted.values), ]
+
       ## update on bootstrap samples
       for(i in 1:sims) {
         .subset <- unlist(cl[sample(names(cl), length(cl), replace = TRUE)])
-        .dat_y <- eval(getCall(model.y)$data)[.subset, ]
-        .dat_m <- eval(getCall(model.m)$data)[.subset, ]
+        .dat_y <- .dat_y_all[.subset, ]
+        .dat_m <- .dat_m_all[.subset, ]
         out <- tryCatch({
           up_y <- my_update(model.y, data = .dat_y)
           up_m <- my_update(model.m, data = .dat_m)
